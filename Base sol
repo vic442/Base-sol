@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/AccessControl.sol";
+
+/**
+ * @title WrappedSolOnBase
+ * @dev The first implementation of SOL as a native ERC-20 on the Base L2.
+ */
+contract WrappedSolOnBase is ERC20, AccessControl {
+    bytes32 public constant BRIDGE_ROLE = keccak256("BRIDGE_ROLE");
+
+    event SolMinted(address indexed to, uint256 amount, bytes32 indexed solanaTxHash);
+    event SolBurned(address indexed from, uint256 amount, string solanaRecipient);
+
+    constructor(address _bridgeValidator) ERC20("Solana (Base)", "SOL") {
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _grantRole(BRIDGE_ROLE, _bridgeValidator);
+    }
+
+    /**
+     * @notice Mints SOL on Base after verification of Solana lock.
+     */
+    function bridgeMint(address _to, uint256 _amount, bytes32 _txHash) external onlyRole(BRIDGE_ROLE) {
+        _mint(_to, _amount);
+        emit SolMinted(_to, _amount, _txHash);
+    }
+
+    /**
+     * @notice Burns SOL on Base to unlock it back on the Solana network.
+     */
